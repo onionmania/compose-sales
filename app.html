@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'">
+<meta name="app-version" content="6">
 <title>매장 매출</title>
 <style>
 :root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#0b6b5b;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#a63a16}
@@ -560,7 +561,7 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
   function goLogin() { location.href = '/index.html'; }
   function goSetup() { location.href = '/__app/setup'; }
   function needLogin(seq) {
-    if (!canAuto) { message('mPOPs 로그인이 필요해요.', '로그인하기', goLogin); return; }
+    if (!canAuto) { message('mPOPs 로그인이 필요해요.' + (/iPhone|iPad/.test(navigator.userAgent) ? ' 로그인한 다음 이 북마크를 한 번 더 눌러 주세요.' : ''), '로그인하기', goLogin); return; }
     fetch('/__app/auto', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
       if (seq !== state.seq) return;
       if (t === 'ready') { $('refresh').textContent = '로그인하는 중'; goLogin(); }
