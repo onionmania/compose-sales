@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="2">
+<meta name="app-version" content="3">
 <title>매장 매출</title>
 <style>
 :root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#0b6b5b;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#a63a16}
@@ -129,7 +129,7 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     <div class="heat" id="heat"></div>
     <div class="note" id="wNote"></div>
   </section>
-  <div class="links"><button id="orig">기존 mPOPs 열기</button></div>
+  <div class="links"><button id="orig">기존 mPOPs 열기</button><button id="auto" hidden>자동 로그인 설정</button></div>
 </main>
 <footer><button id="tabD">하루</button><button id="tabM">한 달</button><button id="tabW">요일·시간</button></footer>
 
@@ -478,7 +478,7 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     }, function (e) {
       if (seq !== state.seq) return;
       $('refresh').textContent = '↻ 다시 시도';
-      if (e.message === 'LOGIN') { clear(); message('mPOPs 로그인이 필요해요. 로그인 상태 유지를 켜 두면 다음부터 편해요.', '로그인하기', function () { location.href = '/index.html'; }); }
+      if (e.message === 'LOGIN') { clear(); needLogin(seq); }
       else if (e.message === 'FORMAT') { clear(); message('mPOPs 표의 모양이 예상과 달라서 숫자를 보여주지 않았어요. 이 화면을 캡처해 주세요.', '기존 mPOPs에서 보기', original); }
       else message('mPOPs에 연결하지 못했어요. 지금 보이는 숫자는 이전 것일 수 있어요.', '다시 시도', function () { show(true); });
     });
@@ -503,6 +503,20 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
       if (last) compare(box, total(r[0], 'sale', done + 1) - last, { unit: function (x) { return man(x) + '만원'; }, text: '작년 ' + (m + 1) + '월' + (current ? ' 같은 기간보다' : '보다') });
     }, function () { });
   }
+  // 0.3부터: 저장한 정보로 앱이 직접 로그인한다. 이 화면은 아이디와 비밀번호를 받지 않는다.
+  var canAuto = / StoreSales\/([3-9]|\d\d)/.test(navigator.userAgent);
+  function goLogin() { location.href = '/index.html'; }
+  function goSetup() { location.href = '/__app/setup'; }
+  function needLogin(seq) {
+    if (!canAuto) { message('mPOPs 로그인이 필요해요.', '로그인하기', goLogin); return; }
+    fetch('/__app/auto', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      if (seq !== state.seq) return;
+      if (t === 'ready') { $('refresh').textContent = '로그인하는 중'; goLogin(); }
+      else if (t === 'none') message('mPOPs 로그인이 필요해요. 한 번 저장해 두면 다음부터 앱이 알아서 로그인해요.', '자동 로그인 설정', goSetup);
+      else if (t === 'failed') message('저장한 정보로 로그인이 안 됐어요. 비밀번호가 바뀌었다면 다시 저장해 주세요.', '다시 저장하기', goSetup);
+      else message('로그인이 바로 풀렸어요. 다른 곳에서 같은 계정으로 접속했을 수 있어요.', '직접 로그인하기', goLogin);
+    }, function () { message('mPOPs 로그인이 필요해요.', '로그인하기', goLogin); });
+  }
   function original() { location.href = '/Pops_main.html?PIDX=4'; }
   function move(n) {
     if (state.tab === 'D') { state.day = plus(state.day, n); state.follow = same(state.day, new Date()); state.pick = null; }
@@ -524,6 +538,7 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     });
   });
   seg('wSeg', function (i) { state.heatBy = i ? 'sale' : 'cnt'; drawWeek(); });
+  $('auto').hidden = !canAuto; $('auto').onclick = goSetup;
   $('orig').onclick = original;
   document.addEventListener('visibilitychange', function () { if (!document.hidden && document.activeElement.tagName !== 'INPUT') show(true, true); });
   setInterval(function () { if (!document.hidden && state.tab === 'D' && state.follow && $('msg').hidden) show(true, true); }, 60000);
