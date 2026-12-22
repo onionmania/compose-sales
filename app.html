@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'">
-<meta name="app-version" content="7">
+<meta name="app-version" content="8">
 <title>매장 매출</title>
 <style>
 :root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#0b6b5b;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#a63a16}
@@ -41,7 +41,7 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 #hoursForm button{background:var(--main);color:#fff;border-radius:8px;padding:0 16px;font-weight:600;margin-left:auto}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;padding:14px 0;border:solid var(--line);border-width:1px 0}
 .facts span{display:block;font-size:13px;color:var(--sub)}
-.facts b{font-size:18px;font-weight:600}
+.facts b{font-size:17px;font-weight:600;white-space:nowrap;letter-spacing:-.3px}
 .week,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .week{font-size:13px;color:var(--sub);margin:8px 0 4px}
 .cal button,.cal div{min-height:54px;border-radius:6px;font-size:12px;line-height:18px;color:var(--sub)}
@@ -65,21 +65,24 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 #settle td button,#months td button{font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#a9b8b1;min-width:44px;text-align:left}
 #months{font-size:14.5px;white-space:nowrap}#months th,#months td{padding:0 2px}#months td{height:44px}
 #settle .sat button{color:#1f5fae}#settle .sun button{color:var(--bad)}
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
-.chips button{border:1px solid var(--line);border-radius:8px;font-size:15px;color:var(--sub)}
+.chips{display:grid;grid-template-columns:repeat(6,auto);gap:4px;margin:10px 0}
+.chips button{border:1px solid var(--line);border-radius:8px;font-size:13.5px;letter-spacing:-.3px;white-space:nowrap;color:var(--sub)}
 .chips button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
 #range{display:flex;gap:6px;align-items:center;font-size:15px}
 #range input{flex:1;min-width:0;height:44px;font:inherit;font-size:15px;border:1px solid #8a9892;border-radius:8px;background:#fff;color:var(--ink);padding:0 6px}
-.plot{position:relative;height:220px;margin:14px 0 0 34px;border-bottom:1px solid #8a9892}
+.plot{position:relative;height:220px;margin:14px 38px 0 0;border-bottom:1px solid #8a9892}
 .plot .g{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
-.plot .g span{position:absolute;right:100%;top:-9px;margin-right:6px;font-size:12px;line-height:18px;color:var(--sub);white-space:nowrap}
+.plot .g span{position:absolute;left:100%;top:-9px;margin-left:6px;font-size:12px;line-height:18px;color:var(--sub);white-space:nowrap}
 .plot .avg{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);pointer-events:none}
 .plot .days{position:absolute;inset:0;display:flex}
 .plot .days button{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:3px 3px 0 0}
 .plot .days i{width:72%;background:#5fa595;border-radius:2px 2px 0 0}
 .plot .days .sat i{background:#1f5fae}.plot .days .sun i{background:#a63a16}
 .plot .days [aria-pressed=true]{background:#dfe9e5}
-.xs{display:flex;margin-left:34px;font-size:12px;line-height:22px;color:var(--sub)}.xs span{flex:1;min-width:0;text-align:center;overflow:visible;white-space:nowrap}
+.xs{display:flex;margin-right:38px;font-size:12px;line-height:22px;color:var(--sub)}.xs span{flex:1;min-width:0;text-align:center;overflow:visible;white-space:nowrap}
+#axis{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px;margin-top:4px}
+#axis input{width:92px;height:44px;font:inherit;font-size:16px;border:1px solid #8a9892;border-radius:8px;padding:0 10px;text-align:right}
+#axis button{border-radius:8px;padding:0 14px;font-weight:600;border:1px solid var(--line)}#axis button[type=submit]{background:var(--main);border-color:var(--main);color:#fff}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.legend i.l{width:16px;height:0;border-radius:0;border-top:2px dashed var(--ink);vertical-align:4px}
 .picked{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:4px 12px;background:var(--pick);border-radius:8px;font-size:16px}
@@ -87,11 +90,6 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 .pay i{min-width:3px}
 .payrow{display:flex;align-items:center;gap:8px;font-size:15px;line-height:30px}
 .payrow i{width:10px;height:10px;border-radius:2px}.payrow span{flex:1}.payrow small{color:var(--sub);font-size:14px;width:42px;text-align:right}
-.goal{margin-top:16px}
-.track{height:12px;background:#e4eae7;border-radius:3px;overflow:hidden;margin:4px 0}.track i{display:block;height:100%;background:var(--main)}
-.goal form{display:flex;gap:8px;align-items:center;margin-top:6px}
-.goal input{width:130px;height:44px;font:inherit;font-size:16px;border:1px solid #8a9892;border-radius:8px;padding:0 10px;text-align:right}
-.goal form button{background:var(--main);color:#fff;border-radius:8px;padding:0 18px;font-weight:600}
 .txt{color:var(--main);font-size:14px;font-weight:600;padding:0 4px}
 .heat{display:grid;grid-template-columns:34px repeat(7,1fr);gap:3px;margin-top:10px;font-size:13px;text-align:center;color:var(--sub)}
 .heat>*{line-height:32px;border-radius:4px}
@@ -143,16 +141,15 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
   <section id="yearView" hidden>
     <h1><span id="yTotal">–</span><small>원</small></h1>
     <table class="grid" id="months"><thead><tr><th>월</th><th>건수</th><th>매출</th><th>작년</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
-    <div class="note">달을 누르면 그달의 일별정산이 나와요.</div>
+    <div class="note">달을 누르면 그달의 월간매출이 나와요.</div>
   </section>
 
   <section id="monthView" hidden>
     <h1><span id="mTotal">–</span><small>만원</small></h1>
     <div class="cmp" id="mCmp"></div>
     <div class="cmp" id="mYear" hidden></div>
-    <div class="goal" id="goal"></div>
-    <div class="head"><strong>하루 매출</strong><span>단위 만원, 누르면 그날로</span></div>
-    <div class="week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="head"><strong>하루 매출 (만원)</strong><button class="txt" id="weekStart"></button></div>
+    <div class="week" id="weekHead"></div>
     <div class="cal" id="cal"></div>
     <div class="facts">
       <div><span id="mEstL">이번 달 예상</span><b id="mEst">–</b></div>
@@ -169,7 +166,7 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
   </section>
   <div class="links"><button id="toWeek">요일·시간별로 보기</button><button id="orig">기존 mPOPs 열기</button><button id="auto" hidden>자동 로그인 설정</button></div>
 </main>
-<footer><button id="tabD">매출현황</button><button id="tabS">일별정산</button><button id="tabG">품목별</button><button id="tabY">월별</button></footer>
+<footer><button id="tabD">매출현황</button><button id="tabS">월간매출</button><button id="tabG">품목별</button><button id="tabY">연간매출</button></footer>
 
 <script>
 (function () {
@@ -352,13 +349,17 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     for (d = done + 1; d <= len; d++) est += mean(by[new Date(y, m, d).getDay()]) || mean(open);
     $('mEstL').textContent = current ? '이번 달 예상' : '한 달 합계';
     $('mEst').textContent = open.length ? (current ? '약 ' : '') + man(est) + '만원' : '–';
-    drawGoal(sum, open.length ? est : 0, current);
     $('mAvg').textContent = open.length ? man(mean(open)) + '만원' : '–';
     var best = by.map(mean), top = Math.max.apply(null, best);
     $('mBest').textContent = top ? DOW[best.indexOf(top)] + '요일' : '–';
     var lo = Math.min.apply(null, open), hi = Math.max.apply(null, open);
     $('cal').textContent = '';
-    for (var i = 0; i < month.getDay(); i++) $('cal').append(document.createElement('div'));
+    var start = read('monday') ? 1 : 0;
+    $('weekStart').textContent = '⇄ ' + (start ? '월요일' : '일요일') + ' 시작';
+    $('weekStart').onclick = function () { write('monday', !start); drawMonth(month, now, a, b); };
+    $('weekHead').textContent = '';
+    for (var k = 0; k < 7; k++) $('weekHead').append(el('span', DOW[(k + start) % 7]));
+    for (var i = 0; i < (month.getDay() - start + 7) % 7; i++) $('cal').append(document.createElement('div'));
     for (d = 1; d <= len; d++) (function (d) {
       var past = !current || d <= now.getDate(), cell = document.createElement(past ? 'button' : 'div');
       cell.append(String(d));
@@ -461,10 +462,28 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     for (var d = 1; d <= len; d++) { max = Math.max(max, sale(d)); if (sale(d) > 0 && !same(new Date(y, m, d), now)) ended.push(sale(d)); }
     box.textContent = '';
     if (!max) { box.append(el('div', '이달 매출이 아직 없어요', 'note')); return; }
-    var step = [1e5, 2e5, 2.5e5, 5e5, 1e6, 2e6, 2.5e6, 5e6, 1e7, 2e7, 5e7].filter(function (v) { return max / v <= 4.5; })[0] || max, top = Math.ceil(max / step) * step;
+    var fixed = read('ymax') || 0, goal = fixed ? fixed * 10000 : max;
+    var step = [1e4, 2e4, 5e4, 1e5, 2e5, 2.5e5, 5e5, 1e6, 2e6, 2.5e6, 5e6, 1e7, 2e7, 5e7].filter(function (v) { return goal / v <= 4.5; })[0] || goal, top = fixed ? goal : Math.ceil(max / step) * step;
+    var bar = el('div', undefined, 'head'), set = el('button', '세로축 최대 ' + (fixed ? fixed.toLocaleString('ko-KR') + '만원' : '자동'), 'txt');
+    bar.style.marginTop = '4px'; bar.append(el('strong', '날짜별 매출'), set); box.append(bar);
+    set.onclick = function () {
+      var old = $('axis'); if (old) { old.remove(); return; }
+      var f = el('form'), input = el('input'), ok = el('button', '고정'), auto = el('button', '자동');
+      f.id = 'axis'; input.inputMode = 'numeric'; input.value = fixed || Math.round(top / 10000); input.setAttribute('aria-label', '세로축 최대 금액, 만원'); ok.type = 'submit'; auto.type = 'button';
+      f.append(input, '만원', ok, auto); bar.after(f); input.select();
+      auto.onclick = function () { write('ymax', 0); drawGraph(mon, now, rows, days); };
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var n = parseInt(input.value.replace(/\D/g, ''), 10) || 0;
+        input.setCustomValidity(n ? '' : '1 이상의 숫자를 넣어 주세요'); if (!input.reportValidity()) return;
+        write('ymax', n); drawGraph(mon, now, rows, days);
+      };
+      input.oninput = function () { input.setCustomValidity(''); };
+    };
     var avg = ended.length ? ended.reduce(function (p, c) { return p + c; }, 0) / ended.length : 0;
     var plot = el('div', undefined, 'plot'), bars = el('div', undefined, 'days'), xs = el('div', undefined, 'xs'), info = el('div', undefined, 'picked');
-    for (var v = step; v <= top; v += step) { var g = el('div', undefined, 'g'); g.style.bottom = v / top * 100 + '%'; g.append(el('span', man(v) + '만')); plot.append(g); }
+    var ticks = [top]; for (var v = step; v < top * 0.93; v += step) ticks.push(v);
+    ticks.forEach(function (v) { var g = el('div', undefined, 'g'); g.style.bottom = v / top * 100 + '%'; g.append(el('span', man(v) + '만')); plot.append(g); });
     function pick(d, btn) {
       [].forEach.call(bars.children, function (b) { b.setAttribute('aria-pressed', b === btn); });
       info.textContent = '';
@@ -475,18 +494,21 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     var first = null;
     for (d = 1; d <= len; d++) (function (d) {
       var w = new Date(y, m, d).getDay(), has = days.indexOf(d) >= 0, b = el('button', undefined, w === 0 ? 'sun' : w === 6 ? 'sat' : ''), i = el('i');
-      i.style.height = Math.max(0, sale(d)) / top * 100 + '%'; b.append(i); b.disabled = !has;
+      i.style.height = Math.min(1, Math.max(0, sale(d)) / top) * 100 + '%'; b.append(i); b.disabled = !has;
       b.setAttribute('aria-label', d + '일 ' + won(sale(d)) + '원'); b.setAttribute('aria-pressed', 'false');
       b.onclick = function () { pick(d, b); };
       bars.append(b); xs.append(el('span', d === 1 || d % 5 === 0 && d < 30 || d === len ? String(d) : ''));
       if (has) first = [d, b];
     })(d);
     plot.append(bars);
-    if (avg) { var line = el('div', undefined, 'avg'); line.style.bottom = avg / top * 100 + '%'; plot.append(line); }
+    if (avg && avg <= top) { var line = el('div', undefined, 'avg'); line.style.bottom = avg / top * 100 + '%'; plot.append(line); }
     var legend = el('div', undefined, 'legend');
     [['평일', '#5fa595'], ['토', '#1f5fae'], ['일', '#a63a16']].forEach(function (x) { var q = el('span'), i = el('i'); i.style.background = x[1]; q.append(i, x[0]); legend.append(q); });
     if (avg) { var q = el('span'); q.append(el('i', undefined, 'l'), '하루 평균 ' + (avg / 10000).toFixed(1) + '만원'); legend.append(q); }
-    box.append(plot, xs, legend, info);
+    box.append(plot, xs, legend);
+    var over = days.filter(function (d) { return sale(d) > top; }).length;
+    if (over) box.append(el('div', '정한 최대치보다 많이 판 날이 ' + over + '일 있어요. 그 막대는 맨 위에서 잘려 보여요.', 'note'));
+    box.append(info);
     if (first) pick(first[0], first[1]);
   }
   function drawYear(year, now, a, b) {
@@ -494,12 +516,27 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     for (var m = 1; m <= 12; m++) {
       var x = a[m] || { sale: 0, cnt: 0 }, p = b[m] ? b[m].sale : 0, current = year === now.getFullYear() && m === now.getMonth() + 1, later = year === now.getFullYear() && m > now.getMonth() + 1;
       cnt += x.cnt; sum += x.sale; old += p;
-      rows.push({ cls: current ? 'now' : later || !x.sale ? 'zero' : '', cells: later ? [m + '월', '', '', p ? won(p) : ''] : [(function (m) { return link(m + '월', m + '월 일별정산 보기', function () { leave(); state.month = new Date(year, m - 1, 1); state.view = 0; state.tab = 'S'; show(false); }); })(m), won(x.cnt), won(x.sale), p ? won(p) : '–'] });
+      rows.push({ cls: current ? 'now' : later || !x.sale ? 'zero' : '', cells: later ? [m + '월', '', '', p ? won(p) : ''] : [(function (m) { return link(m + '월', m + '월 월간매출 보기', function () { leave(); state.month = new Date(year, m - 1, 1); state.view = 0; state.tab = 'S'; show(false); }); })(m), won(x.cnt), won(x.sale), p ? won(p) : '–'] });
     }
     $('yTotal').textContent = won(sum);
     fill($('months'), ['월', '건수', '매출', '작년'], rows, ['계', won(cnt), won(sum), old ? won(old) : '–']);
   }
   // 품목별: 고른 기간과, 견줄 만한 이전 기간
+  function firstDay(now) {
+    var kept = read('first');
+    if (kept) return Promise.resolve(new Date(kept + 'T00:00'));
+    var year = now.getFullYear(), hit = null, gap = 0;
+    function pick(rows) { return Object.keys(rows).map(Number).filter(function (k) { return rows[k].sale; }).sort(function (a, b) { return a - b; })[0]; }
+    // 매출이 없는 해가 두 번 이어지면 그 전에는 자료가 없다고 본다 (mPOPs 달력은 2012년부터)
+    function back(y) {
+      if (y < 2012 || gap === 2) return Promise.resolve();
+      return load('M', new Date(y, 0, 1)).then(function (rows) { var m = pick(rows); if (m) { hit = [y, m]; gap = 0; } else gap++; return back(y - 1); });
+    }
+    return back(year).then(function () {
+      if (!hit) return midnight(now);
+      return load('D', new Date(hit[0], hit[1] - 1, 1)).then(function (rows) { var d = new Date(hit[0], hit[1] - 1, pick(rows) || 1); write('first', iso(d)); return d; });
+    });
+  }
   function period(now) {
     var t = midnight(now), y = t.getFullYear(), m = t.getMonth(), last = new Date(y, m, 0);
     if (state.chip === 0) return { a: t, b: t };
@@ -507,25 +544,8 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     if (state.chip === 2) return { a: new Date(y, m, 1), b: t, c: new Date(y, m - 1, 1), d: new Date(y, m - 1, Math.min(t.getDate(), last.getDate())), by: '지난달 ' + Math.min(t.getDate(), last.getDate()) + '일까지보다' };
     if (state.chip === 3) return { a: new Date(y, m - 1, 1), b: last, c: new Date(y, m - 2, 1), d: new Date(y, m - 1, 0), by: '그 전달보다' };
     if (state.chip === 4) return { a: new Date(y, 0, 1), b: t, c: new Date(y - 1, 0, 1), d: new Date(y - 1, m, t.getDate()), by: '작년 이맘때보다', heavy: true };
-    if (state.chip === 5) return { a: new Date(2012, 0, 1), b: t, heavy: true }; // mPOPs 달력이 고를 수 있는 가장 이른 해
+    if (state.chip === 5) return { a: state.first || t, b: t, heavy: true };
     return state.custom;
-  }
-  function drawGoal(sum, est, current) {
-    var box = $('goal'), goal = read('goal'); box.textContent = '';
-    function form() {
-      box.textContent = '';
-      var f = el('form'), input = el('input'), label = el('label', '월 목표 매출 (만원)');
-      input.id = 'goalIn'; label.htmlFor = 'goalIn'; input.inputMode = 'numeric'; input.value = goal || '';
-      label.style.fontSize = '14px';
-      var ok = el('button', '저장'); ok.type = 'submit'; f.append(input, ok); box.append(label, f);
-      f.onsubmit = function (e) { e.preventDefault(); write('goal', Math.max(0, parseInt(input.value.replace(/\D/g, ''), 10) || 0)); drawGoal(sum, est, current); };
-      input.focus();
-    }
-    if (!goal) { if (current) { var b = el('button', '월 목표 정하기', 'txt'); b.onclick = form; box.append(b); } return; }
-    var pct = sum / (goal * 10000) * 100, head = el('div', undefined, 'top'), edit = el('button', '바꾸기', 'txt'), track = el('div', undefined, 'track'), fill = el('i');
-    var t = el('div', '목표 ' + goal.toLocaleString('ko-KR') + '만원의 '); t.append(el('b', Math.floor(pct) + '%'));
-    edit.onclick = form; head.append(t, edit); fill.style.width = Math.min(100, pct) + '%'; track.append(fill); box.append(head, track);
-    if (current && est) { var gap = est - goal * 10000; box.append(el('div', gap >= 0 ? '이대로면 목표를 ' + man(gap) + '만원 넘겨요' : '이대로면 목표에 ' + man(-gap) + '만원 모자라요', 'note')); }
   }
   function showWeek(seq, now) {
     var days = [], got = [], fail = null, i = 0, done = 0;
@@ -567,7 +587,7 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
   function message(text, label, fn) { $('msgText').textContent = text; $('msgBtn').textContent = label; $('msgBtn').onclick = fn; $('msg').hidden = false; }
   function clear() {
     ['dTotal', 'dCnt', 'dAvg', 'dEst', 'mTotal', 'mEst', 'mAvg', 'mBest', 'sTotal', 'gTotal', 'yTotal'].forEach(function (i) { $(i).textContent = '–'; });
-    ['mCmp', 'mYear', 'goal', 'cal', 'sPay', 'gMenu', 'heat', 'wLead', 'wNote'].forEach(function (i) { $(i).textContent = ''; });
+    ['mCmp', 'mYear', 'cal', 'sPay', 'gMenu', 'heat', 'wLead', 'wNote'].forEach(function (i) { $(i).textContent = ''; });
     ['settle', 'months'].forEach(function (i) { [$(i).tBodies[0], $(i).tFoot].forEach(function (x) { x.textContent = ''; }); });
     state.dayRows = null; drawHours();
   }
@@ -582,7 +602,7 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
     $('prev').hidden = $('next').hidden = tab === 'G' || tab === 'W';
     if (!fresh) { clear(); $('msg').hidden = true; document.querySelector('main').scrollTop = 0; }
     $('refresh').textContent = '불러오는 중';
-    function done(fn) { return function (v) { if (seq === state.seq) fn(v); }; }
+    function done(fn) { return function (v) { if (seq === state.seq) return fn(v); }; }
     if (tab === 'D') {
       title = (day.getMonth() + 1) + '월 ' + day.getDate() + '일 ' + DOW[day.getDay()] + '요일'; end = same(day, now);
       job = Promise.all([load('T', day, fresh || end), load('T', plus(day, -7))]).then(done(function (r) { drawDay(day, now, r[0], r[1]); }));
@@ -594,10 +614,16 @@ footer button[aria-current=page]{color:var(--main);font-weight:700}
       }
     } else if (tab === 'G') {
       title = '품목별 매출';
+      if (state.chip === 5 && !state.first) {
+        [].forEach.call($('chips').children, function (b, i) { b.setAttribute('aria-pressed', i === 5); });
+        $('gMenu').textContent = ''; $('gMenu').append(el('div', '매출이 시작된 날을 찾는 중이에요', 'note'));
+      }
+      job = (state.chip === 5 && !state.first ? firstDay(now).then(function (d) { state.first = d; }) : Promise.resolve()).then(done(function () {
       var p = period(now);
       $('gFrom').value = iso(p.a); $('gTo').value = iso(p.b); $('gFrom').max = $('gTo').max = iso(now);
       [].forEach.call($('chips').children, function (b, i) { b.setAttribute('aria-pressed', i === state.chip); });
-      job = Promise.all([loadMenu(p.a, p.b, p.heavy ? fresh && !soft : fresh || same(p.b, now)), p.c ? loadMenu(p.c, p.d).catch(function () { return null; }) : null]).then(done(function (r) { state.menu = [r[0], r[1], p.by]; drawItems(); }));
+      return Promise.all([loadMenu(p.a, p.b, p.heavy ? fresh && !soft : fresh || same(p.b, now)), p.c ? loadMenu(p.c, p.d).catch(function () { return null; }) : null]).then(done(function (r) { state.menu = [r[0], r[1], p.by]; drawItems(); }));
+      }));
     } else if (tab === 'Y') {
       title = year + '년'; end = year === now.getFullYear();
       job = Promise.all([load('M', new Date(year, 0, 1), fresh || end), load('M', new Date(year - 1, 0, 1))]).then(done(function (r) { drawYear(year, now, r[0], r[1]); }));
