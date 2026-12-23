@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'">
-<meta name="app-version" content="12">
+<meta name="app-version" content="13">
 <title>매장 매출</title>
 <style>
 :root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#0b6b5b;--on:#fff;--text:#0b6b5b;--c1:#e9f2ef;--c2:#c6e0d9;--c3:#86c2b2;--fill:#5fa595;--mark:#dfe9e5;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#a63a16}
@@ -65,6 +65,7 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 .item{display:grid;grid-template-columns:24px 1fr auto;gap:2px 6px;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:22px}
 .item>span:first-child{color:var(--sub)}
 .item small{font-size:13px;color:var(--sub);line-height:18px;display:block}
+.item .hot{color:#c62828;font-weight:700}.item .ice{color:#1d5fb4;font-weight:700}.item .hot+.ice{margin-left:8px}
 .item>:last-child{text-align:right;font-weight:600}.item>:last-child small{font-weight:400}
 .note{font-size:13px;line-height:20px;color:var(--sub);margin-top:6px}
 .wide{overflow-x:auto}
@@ -110,8 +111,6 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 .colors button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 0 8px;border:1px solid var(--line);border-radius:8px;font-size:14px;color:var(--sub)}
 .colors i{width:32px;height:32px;border-radius:50%}
 .colors [aria-pressed=true]{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text);color:var(--ink);font-weight:700}
-.links{margin-top:18px;text-align:center}
-.links button{color:var(--sub);font-size:14px;text-decoration:underline;padding:0 12px}
 #exit{position:fixed;inset:0;z-index:9;background:rgba(20,32,27,.45);display:flex;align-items:center;justify-content:center;padding:24px}
 #exit div{background:#fff;border-radius:12px;padding:22px 20px 16px;width:100%;max-width:320px;text-align:center}
 #exit b{display:block;font-size:19px;line-height:28px}#exit p{margin:6px 0 18px;font-size:15px;line-height:23px;color:var(--sub)}
@@ -152,7 +151,6 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
     <div class="group"><h2>테마 색상</h2><div class="colors" id="colors"></div></div>
     <div class="note" id="version" style="margin-top:22px"></div>
   </section>
-  <div class="links"><button id="orig">기존 mPOPs 열기</button></div>
 </main>
 <footer><button id="tabM">매출</button><button id="tabG">품목</button><button id="tabS">설정</button></footer>
 
@@ -170,7 +168,7 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
   var plus = function (d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
   var same = function (a, b) { return +midnight(a) === +midnight(b); };
   // unit: 0 일, 2 월, 3 년 (1은 예전의 주) / view: 0 표, 1 그래프, 2 달력
-  var state = { tab: 'M', unit: 0, view: 0, day: midnight(new Date()), follow: true, asc: false, heat: 0, heatBy: 'cnt', picked: null, menuBy: 'qty', chip: 0, seq: 0 };
+  var state = { tab: 'M', unit: 0, view: 0, day: midnight(new Date()), follow: true, asc: false, heat: 0, heatBy: 'sale', picked: null, menuBy: 'qty', chip: 0, seq: 0 };
   var cache = {};
 
   function num(s) {
@@ -311,8 +309,12 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
     var wrap = el('div', undefined, 'list');
     list.forEach(function (it, i) {
       var row = el('div', undefined, 'item'), mid = el('div', it.name), right = el('div', by === 'qty' ? won(it.qty) + '개' : won(it.amt) + '원');
-      if (it.H && it.I) mid.append(el('small', '따뜻한 것 ' + won(it.H) + ', 아이스 ' + won(it.I)));
-      else if (it.H || it.I) mid.append(el('small', it.H ? '따뜻한 것' : '아이스'));
+      if (it.H || it.I) {
+        var kind = el('small'), both = it.H && it.I;
+        if (it.H) kind.append(el('span', 'HOT' + (both ? ' ' + won(it.H) : ''), 'hot'));
+        if (it.I) kind.append(el('span', 'ICE' + (both ? ' ' + won(it.I) : ''), 'ice'));
+        mid.append(kind);
+      }
       if (before) {
         var old = before.items.filter(function (x) { return x.name === it.name; })[0], diff = it[by] - (old ? old[by] : 0);
         right.append(el('small', versus + ' ' + (diff === 0 ? '같음' : (diff > 0 ? '+' : '−') + won(Math.abs(diff)))));
@@ -535,7 +537,7 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
     }), ['합계', won(n), won(ta), '']);
     else if (state.view === 1) graph(items, { avg: '한 시간 평균', noun: '시간대가' });
     else drawHeat(day, now, seq);
-    facts([['주문', won(n) + '건'], ['주문당 금액', n ? won(ta / n) + '원' : '–'], today ? ['오늘 예상', tb && cb / tb >= 0.2 ? '약 ' + man(Math.max(ta, tb * ca / cb)) + '만원' : '–'] : ['지난주 ' + DOW[day.getDay()] + '요일', won(tb) + '원']]);
+    facts([['건수', won(n) + '건'], ['건당 금액', n ? won(ta / n) + '원' : '–'], today ? ['오늘 예상', tb && cb / tb >= 0.2 ? '약 ' + man(Math.max(ta, tb * ca / cb)) + '만원' : '–'] : ['지난주 ' + DOW[day.getDay()] + '요일', won(tb) + '원']]);
   }
 
   // ---------- 월: 날짜별 정산 자료를 쓴다
@@ -610,7 +612,7 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
     next1.disabled = current; wk.append(back, (from0.getMonth() + 1) + '월 ' + from0.getDate() + '일~' + (from0.getMonth() === last.getMonth() ? '' : (last.getMonth() + 1) + '월 ') + last.getDate() + '일', next1);
     $('title').textContent = ''; $('title').append(wk); startOption();
     function seg(names, at, fn) { var s = el('div', undefined, 'seg'); names.forEach(function (n, i) { var b = el('button', n); b.setAttribute('aria-pressed', i === at); b.onclick = function () { fn(i); state.redraw(); }; s.append(b); }); return s; }
-    bar.append(seg([current ? '이번 주' : '이 주', '4주 평균'], state.heat, function (i) { state.heat = i; }), seg(['주문', '매출'], state.heatBy === 'cnt' ? 0 : 1, function (i) { state.heatBy = i ? 'sale' : 'cnt'; }));
+    bar.append(seg([current ? '이번 주' : '이 주', '4주 평균'], state.heat, function (i) { state.heat = i; }), seg(['매출', '건수'], state.heatBy === 'cnt' ? 1 : 0, function (i) { state.heatBy = i ? 'cnt' : 'sale'; }));
     box.append(bar, heat, note);
     var end = +items[6].date < +midnight(now) ? items[6].date : plus(now, -1);
     var dates = avg ? range(plus(end, -27), 28) : items.filter(function (x) { return !x.later; }).map(function (x) { return x.date; });
@@ -827,7 +829,6 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
   };
   function seg(id, pick) { [].forEach.call($(id).children, function (b, i, all) { b.onclick = function () { [].forEach.call(all, function (x) { x.setAttribute('aria-pressed', x === b); }); pick(i); }; }); }
   seg('gSeg', function (i) { state.menuBy = i ? 'amt' : 'qty'; if (state.menu && $('gMenu').querySelector('.list')) drawItems(); });
-  $('orig').onclick = original;
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hiddenAt = Date.now(); return; }
