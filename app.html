@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'">
-<meta name="app-version" content="14">
+<meta name="app-version" content="15">
 <title>매장 매출</title>
 <style>
-:root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#0b6b5b;--on:#fff;--text:#0b6b5b;--c1:#e9f2ef;--c2:#c6e0d9;--c3:#86c2b2;--fill:#5fa595;--mark:#dfe9e5;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#a63a16}
+:root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#196d54;--on:#fff;--text:#196d54;--c1:#e9f2ef;--c2:#c6e0d9;--c3:#86c2b2;--fill:#5fa595;--mark:#dfe9e5;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#b04a38}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;word-break:keep-all}
 body{background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
@@ -74,7 +74,7 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 .fit{font-size:13.5px;white-space:nowrap}.fit th,.fit td{padding:0 2px;height:44px}.fit thead th{height:36px}
 .year{font-size:14.5px}
 .grid td button{font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#a9b8b1;min-width:44px;text-align:left}
-.grid .sat button,.week .sat{color:#1f5fae}.grid .sun button,.week .sun{color:var(--bad)}
+.grid .sat button,.week .sat{color:#3a66a8}.grid .sun button,.week .sun{color:var(--bad)}
 .chips{display:grid;grid-template-columns:repeat(6,auto);gap:4px;margin:10px 0}
 .chips button{border:1px solid var(--line);border-radius:8px;font-size:13.5px;letter-spacing:-.3px;white-space:nowrap;color:var(--sub)}
 .chips button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--on);font-weight:600}
@@ -87,7 +87,7 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 .plot .days{position:absolute;inset:0;display:flex}
 .plot .days button{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:3px 3px 0 0}
 .plot .days i{width:72%;background:var(--fill);border-radius:2px 2px 0 0}
-.plot .days .o{background:#c3cec9}.plot .days .sat i{background:#1f5fae}.plot .days .sun i{background:#a63a16}
+.plot .days .o{background:#c3cec9}.plot .days .sat i{background:#3a66a8}.plot .days .sun i{background:#b04a38}
 .plot .days [aria-pressed=true]{background:var(--mark)}
 .xs{display:flex;margin-right:38px;font-size:12px;line-height:22px;color:var(--sub)}.xs span{flex:1;min-width:0;text-align:center;overflow:visible;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub);margin-top:6px}
@@ -275,10 +275,20 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
   function read(k) { try { return JSON.parse(localStorage.getItem('sales.' + k)); } catch (e) { return null; } }
   function write(k, v) { try { localStorage.setItem('sales.' + k, JSON.stringify(v)); } catch (e) { } }
   // 테마: 고른 색 하나에서 옅은 색들을 만들어 그래프와 달력까지 함께 바꾼다
-  // [이름, 색, 글자로 쓸 때의 진한 색] 세 번째가 있으면 밝은 색이라 그 위에는 검은 글씨를 쓴다
-  var THEMES = [['빨강', '#c62828'], ['주황', '#f07a1a', '#ad4a00'], ['노랑', '#ffc93c', '#855600'], ['연두', '#79b530', '#446f14'],
-    ['초록', '#0b6b5b'], ['청록', '#0b7a8f'], ['하늘', '#4aa8e8', '#16649c'], ['파랑', '#1d5fb4'],
-    ['보라', '#6b3fa0'], ['분홍', '#c42f74'], ['갈색', '#7a4a2a'], ['검정', '#2b3336']];
+  // OKLCH(눈이 느끼는 밝기 L, 진하기 C, 색상 H)로 색을 정한다. 숫자가 같으면 색이 달라도 비슷한 무게로 보인다.
+  function lch(L, C, H) {
+    var a = Math.cos(H * Math.PI / 180), b = Math.sin(H * Math.PI / 180);
+    for (;; C -= 0.004) {
+      var A = C * a, B = C * b, l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3), m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3), s = Math.pow(L - 0.0894841775 * A - 1.291485548 * B, 3);
+      var rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+      if (C <= 0 || rgb.every(function (v) { return v > -0.0005 && v < 1.0005; })) break; // 화면에 못 내는 색이면 진하기를 낮춘다
+    }
+    return '#' + rgb.map(function (v) { v = Math.min(1, Math.max(0, v)); v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return ('0' + Math.round(v * 255).toString(16)).slice(-2); }).join('');
+  }
+  // [이름, L, C, H, 글자용 H] 다섯 번째가 있으면 밝은 색: 그 위에는 검은 글씨, 글자로 쓸 때는 어둡게
+  var THEMES = [['빨강', 0.52, 0.155, 25], ['주황', 0.77, 0.135, 58, 52], ['노랑', 0.85, 0.135, 88, 75], ['연두', 0.79, 0.13, 128, 130],
+    ['초록', 0.48, 0.088, 168], ['청록', 0.51, 0.085, 212], ['하늘', 0.78, 0.095, 235, 240], ['파랑', 0.5, 0.135, 258],
+    ['보라', 0.49, 0.125, 298], ['분홍', 0.54, 0.145, 358], ['갈색', 0.45, 0.06, 52], ['검정', 0.35, 0.015, 230]].map(function (t) { return [t[0], lch(t[1], t[2], t[3])].concat(t); });
   function themeAt() {
     var name = read('color'), old = read('theme'), at = -1;
     if (!name) name = ['초록', '파랑', '파랑', '보라', '분홍', '갈색', '검정'][old || 0];
@@ -286,11 +296,14 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
     return at < 0 ? 4 : at;
   }
   function theme(at) {
-    var t = THEMES[at], rgb = [1, 3, 5].map(function (i) { return parseInt(t[1].substr(i, 2), 16); }), css = document.documentElement.style;
-    var mix = function (k) { return 'rgb(' + rgb.map(function (c) { return Math.round(255 - (255 - c) * k); }).join(',') + ')'; };
-    var light = !!t[2];
-    [['--main', 1], ['--fill', light ? 1 : 0.65], ['--c3', light ? 0.6 : 0.48], ['--c2', light ? 0.34 : 0.24], ['--mark', light ? 0.22 : 0.14], ['--c1', light ? 0.14 : 0.09], ['--pick', light ? 0.13 : 0.085]].forEach(function (x) { css.setProperty(x[0], mix(x[1])); });
-    css.setProperty('--on', light ? '#14201b' : '#fff'); css.setProperty('--text', t[2] || t[1]);
+    var t = THEMES[at], C = t[4], H = t[5], light = t[6] !== undefined, css = document.documentElement.style;
+    // 옅은 단계의 밝기는 모든 테마가 같다
+    var step = light ? { c1: [0.965, 0.25], c2: [0.93, 0.5], c3: [0.885, 0.78], mark: [0.94, 0.4], pick: [0.97, 0.22] } : { c1: [0.955, 0.13], c2: [0.885, 0.3], c3: [0.765, 0.62], mark: [0.92, 0.22], pick: [0.96, 0.12] };
+    Object.keys(step).forEach(function (k) { css.setProperty('--' + k, lch(step[k][0], C * step[k][1], H)); });
+    css.setProperty('--main', t[1]);
+    css.setProperty('--fill', light ? t[1] : lch(Math.max(0.66, t[3] + 0.14), C * 0.8, H));
+    css.setProperty('--on', light ? '#14201b' : '#fff');
+    css.setProperty('--text', light ? lch(0.48, Math.min(C, 0.115), t[6]) : t[1]);
   }
   theme(themeAt());
   if (read('ymax')) { write('ymax2', read('ymax')); write('ymax', 0); }
@@ -327,7 +340,7 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
     box.append(el('div', '컵, 샷 추가 같은 옵션, 쿠폰은 목록에서 뺐고 위 금액에는 들어 있어요.' + (now.coupon ? ' 쿠폰 ' + won(now.couponQty) + '장으로 ' + won(-now.coupon) + '원 할인됐어요.' : ''), 'note'));
   }
   function drawPay(box, row) {
-    var parts = [['카드', 'var(--main)'], ['현금', '#6d7b75'], ['기타', '#b9c2be'], ['상품권', '#a8577e'], ['외상', '#a63a16']].filter(function (p) { return row && row[p[0]]; });
+    var parts = [['카드', 'var(--main)'], ['현금', '#6d7b75'], ['기타', '#b9c2be'], ['상품권', '#a8577e'], ['외상', '#b04a38']].filter(function (p) { return row && row[p[0]]; });
     var sum = parts.reduce(function (s, p) { return s + Math.max(0, row[p[0]]); }, 0);
     box.textContent = '';
     if (!parts.length || !sum) { box.append(el('div', '아직 결제가 없어요', 'note')); return; }
@@ -443,7 +456,7 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
     box.append(info);
     chosen = chosen || last; if (chosen) pick(chosen[0], chosen[1]);
   }
-  var WEEKDAY = [['평일', 'var(--fill)'], ['토', '#1f5fae'], ['일', '#a63a16']];
+  var WEEKDAY = [['평일', 'var(--fill)'], ['토', '#3a66a8'], ['일', '#b04a38']];
   function tiles(items, cls) {
     var wrap = el('div', undefined, 'cal ' + cls), done = items.filter(function (x) { return x.sale > 0 && !x.now; }).map(function (x) { return x.sale; });
     items.forEach(function (x) {
