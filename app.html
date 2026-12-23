@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'">
-<meta name="app-version" content="13">
+<meta name="app-version" content="14">
 <title>매장 매출</title>
 <style>
 :root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#0b6b5b;--on:#fff;--text:#0b6b5b;--c1:#e9f2ef;--c2:#c6e0d9;--c3:#86c2b2;--fill:#5fa595;--mark:#dfe9e5;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#a63a16}
@@ -46,6 +46,8 @@ h1 small{font-size:23px;letter-spacing:0;font-weight:600}
 .facts .up{color:#0b6b5b}.facts .down{color:var(--bad)}
 .bar{display:flex;justify-content:space-between;gap:6px;margin-bottom:4px}
 .bar .seg button{font-size:15px;padding:0 11px}
+#bar{gap:8px}#bar .seg{flex:1}#bar .seg button{flex:1 1 0;min-width:0;padding:0;font-size:14px;white-space:nowrap}
+.seg button+button{border-left:1px solid #cdd6d2}
 .week,.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .week{font-size:13px;color:var(--sub);margin:8px 0 4px}
 .cal button,.cal div{min-height:54px;border-radius:6px;font-size:12px;line-height:18px;color:var(--sub)}
@@ -122,7 +124,7 @@ footer button[aria-current=page]{color:var(--text);font-weight:700}
 </head>
 <body>
 <main>
-  <div class="bar" id="bar"><div class="seg" id="units" role="group" aria-label="기간"><button>일</button><button>월</button><button>년</button></div><div class="seg" id="views" role="group" aria-label="보기"><button>표</button><button>그래프</button><button>달력</button></div></div>
+  <div class="bar" id="bar"><div class="seg" id="units" role="group" aria-label="기간"><button>일</button><button>월</button><button>년</button></div><div class="seg" id="views" role="group" aria-label="보기"><button>표</button><button>그래프</button><button>한눈에</button></div></div>
   <div class="top">
     <div class="nav"><button id="prev" aria-label="이전">‹</button><b id="when"></b><button id="next" aria-label="다음">›</button></div>
     <button id="refresh">불러오는 중</button>
