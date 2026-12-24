@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'">
-<meta name="app-version" content="16">
+<meta name="app-version" content="17">
 <title>매장 매출</title>
 <style>
 :root{--ink:#14201b;--sub:#4b5a54;--line:#dfe5e2;--main:#196d54;--on:#fff;--text:#196d54;--c1:#e9f2ef;--c2:#c6e0d9;--c3:#86c2b2;--fill:#5fa595;--mark:#dfe9e5;--old:#cfd8d4;--bg:#fff;--pick:#eaf3f0;--bad:#b04a38}
@@ -1205,7 +1205,7 @@ details{border-bottom:1px solid var(--line)}summary{min-height:50px;padding:13px
 
   function message(text, label, fn) { $('msgText').textContent = text; $('msgBtn').textContent = label; $('msgBtn').onclick = fn; $('msg').hidden = false; }
   function wipe() { ['box', 'facts', 'pay'].forEach(function (i) { $(i).textContent = ''; }); $('facts').hidden = true; }
-  function clear() { wipe(); $('setBox').textContent = $('title').textContent = $('gMenu').textContent = $('taxBox').textContent = ''; option(''); $('sTotal').textContent = $('gTotal').textContent = '–'; }
+  function clear() { wipe(); $('setBox').textContent = $('title').textContent = $('gMenu').textContent = $('taxBox').textContent = ''; if ($('web')) $('web').remove(); option(''); $('sTotal').textContent = $('gTotal').textContent = '–'; }
   function press(id, at) { [].forEach.call($(id).children, function (b, i) { b.setAttribute('aria-pressed', i === at); }); }
   // fresh=true: 같은 화면을 새로 고침, soft=true: 저절로 하는 새로 고침, fresh=false: 다른 화면으로 이동
   function show(fresh, soft) {
@@ -1266,11 +1266,110 @@ details{border-bottom:1px solid var(--line)}summary{min-height:50px;padding:13px
     });
   }
   function drawItems() { $('gTotal').textContent = won(state.menu[0].total); drawMenu($('gMenu'), state.menu[0], state.menu[1], state.menu[2]); }
-  // 0.3부터: 저장한 정보로 앱이 직접 로그인한다. 이 화면은 아이디와 비밀번호를 받지 않는다.
+  // 0.3부터: 저장한 정보로 앱이 직접 로그인한다. 앱에서는 이 화면이 아이디와 비밀번호를 받지 않는다.
   var canAuto = / StoreSales\/([3-9]|\d\d)/.test(navigator.userAgent);
   function goLogin() { flag('away'); location.href = '/index.html'; }
   function goSetup() { flag('away'); location.href = '/__app/setup'; }
+  // ---------- 앱이 아닌 브라우저(아이폰 북마크)의 자동 로그인
+  // 아이디와 비밀번호는 암호화해 이 브라우저에만 둔다. 열쇠는 밖으로 꺼낼 수 없게 만들고, 보내는 곳은 mPOPs 로그인 주소뿐이다.
+  var canWeb = !canAuto && !!(window.indexedDB && window.crypto && crypto.subtle && window.isSecureContext);
+  function box(mode, fn) {
+    return new Promise(function (ok, no) {
+      var q = indexedDB.open('sales', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('login'); };
+      q.onerror = function () { no(q.error); };
+      q.onsuccess = function () {
+        var db = q.result, t = db.transaction('login', mode), x = fn(t.objectStore('login'));
+        t.oncomplete = function () { db.close(); ok(x && x.result); };
+        t.onerror = t.onabort = function () { db.close(); no(t.error); };
+      };
+    });
+  }
+  function kept() { return box('readonly', function (o) { return o.get('me'); }); }
+  function keepLogin(v) {
+    var iv = crypto.getRandomValues(new Uint8Array(12)), key;
+    return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+      .then(function (k) { key = k; return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(JSON.stringify(v))); })
+      .then(function (d) { return box('readwrite', function (o) { o.put({ key: key, iv: iv, data: d }, 'me'); }); })
+      .then(function () { write('autoBad', 0); });
+  }
+  function dropLogin() { return box('readwrite', function (o) { o.delete('me'); }); }
+  function unlock(k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: k.iv }, k.key, k.data).then(function (d) { return JSON.parse(new TextDecoder().decode(d)); }); }
+  function page(url, o) {
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 20000);
+    return fetch(url, Object.assign({ credentials: 'same-origin', cache: 'no-store', signal: stop.signal }, o)).then(function (r) { if (!r.ok) throw new Error('NET'); return r.text(); })
+      .then(function (t) { clearTimeout(timer); return t; }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function alive() { return page('/Pops_main.html?PIDX=4').then(function (t) { try { open(t); return true; } catch (e) { return false; } }); }
+  // 로그인 화면의 양식을 그대로 채워 보낸다. 됐으면 true, 거절되면 false
+  function enterWeb(v) {
+    return page('/index.html').then(function (t) {
+      var f = new DOMParser().parseFromString(t, 'text/html').querySelector('form[name=loginfrm]');
+      if (!f || !['comid', 'userid', 'userpwd'].every(function (n) { return f.querySelector('[name=' + n + ']'); })) throw new Error('SHAPE');
+      var b = new URLSearchParams();
+      [].forEach.call(f.querySelectorAll('input[type=hidden][name]'), function (i) { b.set(i.name, i.value); });
+      b.set('comid', v.c); b.set('userid', v.u); b.set('userpwd', v.p);
+      return page('/inc/Pops_UserCheck.html', { method: 'POST', body: b }).catch(function () { });
+    }).then(alive);
+  }
+  function webLogin(seq) {
+    var mine = function () { return seq === state.seq; }, bad = function () { message('저장한 정보로 로그인이 안 됐어요. 비밀번호가 바뀌었다면 다시 저장해 주세요.', '다시 저장하기', webSetup); };
+    kept().then(function (k) {
+      if (!mine()) return;
+      if (!k) { message('mPOPs 로그인이 필요해요. 한 번 저장해 두면 다음부터 알아서 로그인해요.', '계정 연결하기', webSetup); return; }
+      if (read('autoBad')) { bad(); return; } // 틀린 비밀번호를 되풀이해 보내면 계정이 잠길 수 있다
+      if (Date.now() - (read('autoAt') || 0) < 120000) { message('로그인이 바로 풀렸어요. 다른 곳에서 같은 계정으로 접속했을 수 있어요.', '다시 로그인', function () { write('autoAt', 0); $('msg').hidden = true; webLogin(state.seq); }); return; }
+      $('refresh').textContent = '로그인하는 중';
+      return unlock(k).then(enterWeb).then(function (ok) {
+        if (ok) write('autoAt', Date.now()); else write('autoBad', 1);
+        if (!mine()) return;
+        if (ok) show(false); else { $('refresh').textContent = '↻ 다시 시도'; bad(); }
+      });
+    }).catch(function (e) {
+      if (!mine()) return;
+      $('refresh').textContent = '↻ 다시 시도';
+      if (e && e.message === 'SHAPE') message('mPOPs 로그인 화면이 바뀌어서 자동으로 로그인하지 못했어요.', '직접 로그인하기', goLogin);
+      else message('자동으로 로그인하지 못했어요. 인터넷 연결을 확인해 주세요.', '다시 시도', function () { show(false); });
+    });
+  }
+  function webSetup() { forget(); state.tab = 'S'; show(false); webForm(); }
+  function webForm() {
+    if ($('web')) { $('web').remove(); return; }
+    var f = el('form', undefined, 'sheet'), i = {}, note = el('small', '비밀번호는 암호화해서 이 휴대폰의 브라우저에만 저장해요. 다른 사람과 같이 쓰는 기기에서는 저장하지 마세요.'), err = el('div', '', 'note red'), acts = el('div', undefined, 'acts'), no = el('button', '취소'), ok = el('button', '저장하고 로그인');
+    f.id = 'web'; f.append(el('strong', 'mPOPs 계정 연결'));
+    [['c', '회사아이디', 'organization'], ['u', '사원아이디', 'username'], ['p', '비밀번호', 'current-password']].forEach(function (x) {
+      var l = el('label'), n = i[x[0]] = el('input'); n.name = x[0]; n.type = x[0] === 'p' ? 'password' : 'text'; n.required = true; n.autocomplete = x[2]; n.autocapitalize = 'none'; n.spellcheck = false; l.append(el('span', x[1]), n); f.append(l);
+    });
+    ok.type = 'submit'; no.type = 'button'; no.onclick = function () { f.remove(); }; err.setAttribute('role', 'alert'); acts.append(no, ok); f.append(note, err, acts, text('저장하지 않고 직접 로그인', goLogin));
+    f.onsubmit = function (e) {
+      e.preventDefault(); var v = { c: i.c.value.trim(), u: i.u.value.trim(), p: i.p.value }, was; ok.disabled = true; err.textContent = '로그인해 보는 중이에요';
+      alive().then(function (a) { was = a; return a || enterWeb(v); }).then(function (good) {
+        if (!good) throw new Error('BAD');
+        return keepLogin(v).catch(function () { throw new Error('KEEP'); });
+      }).then(function () {
+        i.p.value = ''; if (!f.isConnected) return; f.remove();
+        if (was) { drawSettings(state.seq); alert('저장했어요. 지금은 이미 로그인되어 있어서, 비밀번호가 맞는지는 다음에 로그인할 때 확인돼요.'); }
+        else { write('autoAt', 0); state.tab = 'M'; show(false); }
+      }).catch(function (e) {
+        ok.disabled = false;
+        err.textContent = e.message === 'BAD' ? '로그인이 안 됐어요. 아이디와 비밀번호를 확인해 주세요. 저장하지 않았어요.' : e.message === 'KEEP' ? '이 브라우저에 저장하지 못했어요. 개인정보 보호 탭이라면 일반 탭에서 열어 주세요.' : e.message === 'SHAPE' ? 'mPOPs 로그인 화면이 바뀌어서 연결하지 못했어요. 직접 로그인해 주세요.' : '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+      });
+    };
+    $('auto').parentNode.after(f); f.scrollIntoView({ block: 'nearest' });
+  }
+  function webSettings(seq, say) {
+    var old = $('unweb'); if (old) old.remove();
+    say('확인하는 중', '연결'); $('auto').onclick = webForm;
+    kept().then(function (k) {
+      if (seq !== state.seq) return;
+      if (!k) { say('자동 로그인이 꺼져 있어요', '연결'); return; }
+      say(read('autoBad') ? '저장한 정보로 로그인이 안 됐어요' : '연결됨, 자동으로 로그인해요', '바꾸기');
+      if ($('unweb')) return;
+      var b = text('저장한 계정 지우기', function () { dropLogin().then(function () { write('autoBad', 0); drawSettings(state.seq); }, function () { alert('지우지 못했어요. 다시 눌러 주세요.'); }); }); b.id = 'unweb'; $('auto').parentNode.after(b);
+    }, function () { if (seq === state.seq) { say('이 브라우저에서는 저장할 수 없어요', '로그인'); $('auto').onclick = goLogin; } });
+  }
   function needLogin(seq) {
+    if (canWeb) { webLogin(seq); return; }
     if (!canAuto) { message('mPOPs 로그인이 필요해요.' + (/iPhone|iPad/.test(navigator.userAgent) ? ' 로그인한 다음 이 북마크를 한 번 더 눌러 주세요.' : ''), '로그인하기', goLogin); return; }
     fetch('/__app/auto', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
       if (seq !== state.seq) return;
@@ -1290,6 +1389,7 @@ details{border-bottom:1px solid var(--line)}summary{min-height:50px;padding:13px
     });
     $('version').textContent = '화면 버전 ' + document.querySelector('meta[name=app-version]').content;
     $('auto').hidden = false; $('auto').onclick = canAuto ? goSetup : goLogin;
+    if (canWeb) { webSettings(seq, say); return; }
     if (!canAuto) { say('이 화면에서는 mPOPs 로그인 페이지에서 직접 로그인해요', '로그인'); return; }
     say('확인하는 중', '연결');
     fetch('/__app/auto', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
@@ -1337,7 +1437,7 @@ details{border-bottom:1px solid var(--line)}summary{min-height:50px;padding:13px
     if (!$('exit').hidden) stay();
     if (armed && location.hash === '#0' && Date.now() - hiddenAt > 300000 && !$('setBox').firstChild && !tbox().querySelector('form')) { flag('refresh'); location.replace(location.pathname); }
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('setBox').firstChild && state.tab !== 'T' && document.activeElement.tagName !== 'INPUT') show(true, true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('setBox').firstChild && !$('web') && state.tab !== 'T' && document.activeElement.tagName !== 'INPUT') show(true, true); });
   setInterval(function () { if (!document.hidden && state.tab === 'M' && state.unit === 0 && state.follow && $('msg').hidden && !$('setBox').firstChild) show(true, true); }, 60000);
   window.addEventListener('popstate', function () { if (comeBack()) show(false); });
   $('stay').onclick = stay;
